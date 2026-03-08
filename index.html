@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>KeepFit Quest</title>
+<link href="https://fonts.loli.net/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1A1A2E;--card:#2D2D44;--card2:#3A3A55;
+  --grass:#5B8731;--grass-l:#7CB342;--dirt:#866043;--dirt-d:#6B4C35;
+  --gold:#FCDB05;--diamond:#2EB8A8;--xp:#80FF20;
+  --stone:#7B7B7B;--stone-d:#555;--stone-l:#C6C6C6;
+  --text:#FFF;--dim:#AAA;--danger:#D43D3D;
+  --font-pixel:'Press Start 2P','Courier New',monospace;
+  --font-body:'Microsoft YaHei','PingFang SC',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;overflow-x:hidden}
+.pixel{font-family:var(--font-pixel)}
+.screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+
+/* === MC Button === */
+.mc-btn{
+  display:inline-block;background:#7B7B7B;color:#FFF;
+  border:3px solid;border-color:#C6C6C6 #555 #555 #C6C6C6;
+  padding:12px 24px;font-size:16px;font-family:var(--font-body);
+  cursor:pointer;text-align:center;user-select:none;
+}
+.mc-btn:active{border-color:#555 #C6C6C6 #C6C6C6 #555;transform:translateY(1px)}
+.mc-btn.green{background:var(--grass)}
+.mc-btn.gold{background:#B8860B}
+.mc-btn.red{background:var(--danger)}
+.mc-btn.full{width:100%}
+.mc-btn:disabled{opacity:0.5;pointer-events:none}
+
+/* === MC Input === */
+.mc-input{
+  width:100%;padding:12px;font-size:16px;
+  background:#000;color:var(--text);
+  border:3px solid;border-color:#555 #C6C6C6 #C6C6C6 #555;
+  font-family:var(--font-body);outline:none;
+}
+.mc-input:focus{border-color:var(--gold) var(--gold) var(--gold) var(--gold)}
+.mc-input::placeholder{color:#666}
+
+/* === MC Card === */
+.mc-card{
+  background:var(--card);
+  border:3px solid;border-color:#555 #1A1A1A #1A1A1A #555;
+  padding:16px;margin-bottom:12px;
+}
+
+/* === Setup & Welcome === */
+.title-block{
+  font-family:var(--font-pixel);font-size:20px;color:var(--gold);
+  text-shadow:3px 3px 0 #5A4000;margin-bottom:8px;text-align:center;
+}
+.subtitle{color:var(--dim);font-size:14px;margin-bottom:24px;text-align:center}
+.setup-box{width:100%;max-width:380px}
+.setup-box label{display:block;font-size:14px;color:var(--dim);margin:12px 0 6px}
+.setup-box textarea{
+  width:100%;height:160px;padding:10px;font-size:13px;
+  background:#000;color:var(--xp);border:3px solid #555;
+  font-family:'Courier New',monospace;resize:vertical;outline:none;
+}
+.setup-box textarea:focus{border-color:var(--gold)}
+.setup-hint{font-size:12px;color:#888;margin-top:4px;line-height:1.6}
+.welcome-bg{
+  background:linear-gradient(180deg,#4A7A2E 0%,#4A7A2E 30%,#866043 30%,#6B4C35 100%);
+  position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;
+}
+
+/* === Header === */
+.header{
+  background:linear-gradient(180deg,var(--grass) 0%,var(--grass) 60%,var(--dirt) 100%);
+  padding:12px 16px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:4px solid var(--dirt-d);position:sticky;top:0;z-index:10;
+}
+.header-title{font-family:var(--font-pixel);font-size:12px;color:var(--gold);text-shadow:2px 2px 0 #3A5020}
+.header-right{display:flex;align-items:center;gap:12px}
+.header-points{font-family:var(--font-pixel);font-size:11px;color:var(--gold)}
+.gear-btn{
+  width:36px;height:36px;background:var(--dirt);
+  border:2px solid;border-color:#A07050 #5A3A20 #5A3A20 #A07050;
+  color:var(--stone-l);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.gear-btn:active{border-color:#5A3A20 #A07050 #A07050 #5A3A20}
+
+/* === Content === */
+.content{flex:1;overflow-y:auto;padding:16px;padding-bottom:80px}
+.app-wrap{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* === Tab Bar === */
+.tab-bar{
+  position:fixed;bottom:0;left:0;right:0;
+  display:flex;background:#1A1A1A;
+  border-top:3px solid #333;z-index:10;
+  padding-bottom:env(safe-area-inset-bottom,0);
+}
+.tab-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:8px 4px;cursor:pointer;background:transparent;
+  border:none;color:var(--dim);font-size:10px;font-family:var(--font-body);
+}
+.tab-btn.active{color:var(--xp)}
+.tab-icon{font-size:20px;margin-bottom:2px}
+
+/* === Check-in Tab === */
+.date-display{font-size:18px;font-weight:bold;margin-bottom:4px}
+.date-sub{font-size:13px;color:var(--dim);margin-bottom:16px}
+.rest-day{
+  text-align:center;padding:40px 20px;
+  font-family:var(--font-pixel);font-size:14px;color:var(--diamond);
+}
+.task-card{
+  background:var(--card);border:3px solid;border-color:#555 #222 #222 #555;
+  padding:14px;margin-bottom:10px;display:flex;align-items:center;
+  cursor:pointer;transition:background 0.15s;user-select:none;
+}
+.task-card.checked{background:#2A3A20;border-color:var(--grass) #2A4A15 #2A4A15 var(--grass)}
+.task-card.disabled{opacity:0.5;pointer-events:none}
+.task-icon{
+  width:40px;height:40px;border:2px solid #555;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;margin-right:12px;flex-shrink:0;
+}
+.task-card.checked .task-icon{border-color:var(--grass);background:var(--grass)}
+.task-info{flex:1}
+.task-name{font-size:15px;font-weight:bold;margin-bottom:2px}
+.task-desc{font-size:12px;color:var(--dim)}
+.task-check{
+  width:36px;height:36px;border:3px solid #555;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;background:#333;
+}
+.task-card.checked .task-check{background:var(--grass);border-color:var(--grass-l);color:#FFF}
+.task-points{font-family:var(--font-pixel);font-size:10px;color:var(--gold);margin-top:4px}
+
+/* === XP Bar === */
+.xp-section{margin:16px 0}
+.xp-label{display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px}
+.xp-bar{height:14px;background:#1B1B1B;border:2px solid;border-color:#0E0E0E #3B3B3B #3B3B3B #0E0E0E}
+.xp-fill{height:100%;background:var(--xp);transition:width 0.5s ease}
+.xp-fill.gold{background:var(--gold)}
+
+/* === Stats Tab === */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-box{
+  background:var(--card);border:3px solid;border-color:#555 #222 #222 #555;
+  padding:14px;text-align:center;
+}
+.stat-value{font-family:var(--font-pixel);font-size:18px;margin:8px 0 4px}
+.stat-value.gold{color:var(--gold)}
+.stat-value.green{color:var(--xp)}
+.stat-value.diamond{color:var(--diamond)}
+.stat-label{font-size:12px;color:var(--dim)}
+.stat-box.wide{grid-column:1/-1}
+.bf-section{margin-top:8px}
+.bf-history{font-size:13px;color:var(--dim);line-height:1.8}
+
+/* === Game Tab === */
+.game-big{
+  text-align:center;padding:20px;
+  background:var(--card);border:3px solid;border-color:#555 #222 #222 #555;
+  margin-bottom:16px;
+}
+.game-number{font-family:var(--font-pixel);font-size:32px;color:var(--diamond);margin:12px 0}
+.game-unit{font-size:14px;color:var(--dim)}
+.game-detail{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px;padding:8px 0;border-bottom:1px solid #333}
+.game-detail:last-child{border-bottom:none}
+
+/* === Calendar Tab === */
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.week-nav button{
+  background:var(--card);border:2px solid #555;color:var(--text);
+  width:36px;height:36px;font-size:18px;cursor:pointer;
+}
+.week-nav button:active{background:#555}
+.week-title{font-size:14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-header{text-align:center;font-size:11px;color:var(--dim);padding:4px 0}
+.cal-day{
+  background:var(--card);border:2px solid #333;padding:6px 2px;
+  text-align:center;min-height:80px;
+}
+.cal-day.rest{background:#1A1A1A;opacity:0.5}
+.cal-day.today{border-color:var(--gold)}
+.cal-date{font-size:11px;color:var(--dim);margin-bottom:4px}
+.cal-dots{display:flex;flex-direction:column;align-items:center;gap:2px}
+.cal-dot{width:12px;height:12px;border:1px solid #555}
+.cal-dot.done{background:var(--grass);border-color:var(--grass-l)}
+.cal-dot.miss{background:#333}
+.cal-total{font-family:var(--font-pixel);font-size:8px;color:var(--gold);margin-top:3px}
+#cal-days{display:contents}
+
+/* === Modal === */
+.modal{
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.85);z-index:100;
+  display:flex;align-items:flex-start;justify-content:center;
+  overflow-y:auto;padding:20px;
+}
+.modal-box{
+  background:var(--bg);border:4px solid;border-color:#555 #222 #222 #555;
+  width:100%;max-width:420px;padding:20px;margin-top:20px;
+}
+.modal-title{
+  font-family:var(--font-pixel);font-size:13px;color:var(--gold);
+  text-align:center;margin-bottom:20px;
+}
+.modal-section{margin-bottom:20px}
+.modal-section-title{
+  font-size:14px;font-weight:bold;color:var(--diamond);
+  padding:8px 0;margin-bottom:10px;border-bottom:2px solid #333;cursor:pointer;
+}
+.modal-section-title:after{content:' +';float:right;color:var(--dim)}
+.modal-section-title.open:after{content:' -'}
+.modal-section-body{display:none;padding-top:8px}
+.modal-section-body.open{display:block}
+.modal-row{margin-bottom:10px}
+.modal-row label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}
+.modal-close{
+  position:absolute;top:12px;right:16px;background:none;border:none;
+  color:var(--danger);font-size:24px;cursor:pointer;
+}
+.parent-task-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px;background:var(--card2);margin-bottom:6px;cursor:pointer;
+}
+.parent-task-row.checked{background:#2A3A20}
+.msg{padding:8px 12px;margin:8px 0;font-size:13px;border:2px solid}
+.msg.ok{background:#1A3A1A;border-color:var(--grass);color:var(--xp)}
+.msg.err{background:#3A1A1A;border-color:var(--danger);color:#F88}
+
+/* === Animations === */
+@keyframes blockPlace{0%{transform:scale(0.9)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes glow{0%{text-shadow:0 0 0 transparent}50%{text-shadow:0 0 12px var(--gold)}100%{text-shadow:0 0 0 transparent}}
+.anim-place{animation:blockPlace 0.25s ease}
+.anim-glow{animation:glow 0.6s ease}
+</style>
+</head>
+<body>
+
+<!-- ===== SETUP SCREEN ===== -->
+<div id="setup-screen" class="screen" style="display:none">
+  <div class="setup-box">
+    <div class="title-block">KEEPFIT QUEST</div>
+    <div class="subtitle">Firebase 配置</div>
+    <label>粘贴 Firebase 配置信息：</label>
+    <textarea id="firebase-config-input" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "xxx.firebaseapp.com",
+  "databaseURL": "https://xxx-default-rtdb.firebaseio.com",
+  "projectId": "xxx",
+  "storageBucket": "xxx.appspot.com",
+  "messagingSenderId": "123...",
+  "appId": "1:123..."
+}'></textarea>
+    <div class="setup-hint">
+      1. 打开 console.firebase.google.com<br>
+      2. 创建新项目（免费）<br>
+      3. Build > Realtime Database > Create<br>
+      4. Rules 标签：设置 read/write 为 true<br>
+      5. Project Settings > General > Your apps > Web > 复制 config
+    </div>
+    <div style="margin-top:16px">
+      <button class="mc-btn green full" onclick="saveFirebaseConfig()">保存配置</button>
+    </div>
+    <div id="setup-msg"></div>
+  </div>
+</div>
+
+<!-- ===== WELCOME SCREEN ===== -->
+<div id="welcome-screen" class="screen" style="display:none">
+  <div class="welcome-bg"></div>
+  <div class="setup-box" style="position:relative;z-index:1">
+    <div class="title-block" style="font-size:24px;margin-bottom:4px">KEEPFIT</div>
+    <div class="title-block" style="font-size:13px;color:var(--grass-l);margin-bottom:24px">QUEST</div>
+    <div class="subtitle">输入家庭口令</div>
+    <input class="mc-input" id="family-code-input" type="text" placeholder="例如 mason2014" maxlength="20" autocomplete="off">
+    <div style="margin-top:16px">
+      <button class="mc-btn green full" onclick="joinFamily()">开始</button>
+    </div>
+    <div id="welcome-msg"></div>
+  </div>
+</div>
+
+<!-- ===== PASSWORD SETUP ===== -->
+<div id="password-screen" class="screen" style="display:none">
+  <div class="setup-box">
+    <div class="title-block">PARENT PIN</div>
+    <div class="subtitle">设置4位数字家长密码</div>
+    <input class="mc-input" id="pin-setup-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="输入4位密码">
+    <div style="margin-top:12px">
+      <input class="mc-input" id="pin-confirm-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="确认密码">
+    </div>
+    <div style="margin-top:16px">
+      <button class="mc-btn green full" onclick="setParentPin()">确认</button>
+    </div>
+    <div id="pin-msg"></div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app-screen" style="display:none" class="app-wrap">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-title">KEEPFIT</div>
+    <div class="header-right">
+      <div class="header-points" id="header-points">0</div>
+      <button class="gear-btn" onclick="openParentModal()">&#9881;</button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <!-- CHECKIN TAB -->
+    <div id="tab-checkin" class="tab-panel active">
+      <div class="date-display" id="checkin-date"></div>
+      <div class="date-sub" id="checkin-weekday"></div>
+      <div id="checkin-rest" class="rest-day" style="display:none">
+        周六休息日<br><br>今天不用打卡<br>好好休息吧！
+      </div>
+      <div id="checkin-tasks"></div>
+      <div id="checkin-xp" class="xp-section"></div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div id="tab-stats" class="tab-panel">
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">今日</div>
+          <div class="stat-value green" id="stat-today">0</div>
+          <div class="stat-label">/ 10</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">本周</div>
+          <div class="stat-value green" id="stat-week">0</div>
+          <div class="stat-label">/ 60</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">累计积分</div>
+          <div class="stat-value gold" id="stat-total">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">游戏时间</div>
+          <div class="stat-value diamond" id="stat-game">0</div>
+          <div class="stat-label">分钟可用</div>
+        </div>
+      </div>
+      <div class="xp-section">
+        <div class="xp-label"><span>本周进度</span><span id="stat-week-label">0 / 60</span></div>
+        <div class="xp-bar"><div class="xp-fill" id="stat-week-bar" style="width:0%"></div></div>
+      </div>
+      <div class="mc-card bf-section">
+        <div style="font-weight:bold;margin-bottom:8px">体脂记录</div>
+        <div class="bf-history" id="bf-history">暂无数据</div>
+      </div>
+    </div>
+
+    <!-- GAME TAB -->
+    <div id="tab-game" class="tab-panel">
+      <div class="game-big">
+        <div style="font-size:14px;color:var(--dim)">可用游戏时间</div>
+        <div class="game-number" id="game-available">0</div>
+        <div class="game-unit">分钟</div>
+      </div>
+      <div class="mc-card">
+        <div class="game-detail"><span>每周上限</span><span class="pixel" style="font-size:11px">60 min</span></div>
+        <div class="game-detail"><span>本周已用</span><span class="pixel" style="font-size:11px" id="game-used">0 min</span></div>
+        <div class="game-detail"><span>本周剩余</span><span class="pixel" style="font-size:11px;color:var(--xp)" id="game-remain">0 min</span></div>
+        <div class="game-detail"><span>结余积分</span><span class="pixel" style="font-size:11px;color:var(--gold)" id="game-saved">0</span></div>
+      </div>
+      <div class="xp-section">
+        <div class="xp-label"><span>本周使用</span><span id="game-bar-label">0 / 60</span></div>
+        <div class="xp-bar"><div class="xp-fill gold" id="game-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- CALENDAR TAB -->
+    <div id="tab-calendar" class="tab-panel">
+      <div class="week-nav">
+        <button onclick="calNavWeek(-1)">&lt;</button>
+        <div class="week-title" id="cal-week-title"></div>
+        <button onclick="calNavWeek(1)">&gt;</button>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-header">日</div><div class="cal-header">一</div>
+        <div class="cal-header">二</div><div class="cal-header">三</div>
+        <div class="cal-header">四</div><div class="cal-header">五</div>
+        <div class="cal-header">六</div>
+        <div id="cal-days"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('checkin',this)">
+      <div class="tab-icon">&#10003;</div><div>打卡</div>
+    </button>
+    <button class="tab-btn" onclick="switchTab('stats',this)">
+      <div class="tab-icon">&#9733;</div><div>积分</div>
+    </button>
+    <button class="tab-btn" onclick="switchTab('game',this)">
+      <div class="tab-icon">&#9830;</div><div>游戏</div>
+    </button>
+    <button class="tab-btn" onclick="switchTab('calendar',this)">
+      <div class="tab-icon">&#9638;</div><div>日历</div>
+    </button>
+  </div>
+</div>
+
+<!-- ===== PARENT MODAL ===== -->
+<div id="parent-modal" class="modal" style="display:none">
+  <div class="modal-box" style="position:relative">
+    <button class="modal-close" onclick="closeParentModal()">&times;</button>
+    <!-- PIN Entry -->
+    <div id="parent-pin-entry">
+      <div class="modal-title">PARENT MODE</div>
+      <input class="mc-input" id="parent-pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="输入4位家长密码">
+      <div style="margin-top:12px">
+        <button class="mc-btn green full" onclick="verifyParentPin()">进入</button>
+      </div>
+      <div id="parent-pin-msg"></div>
+    </div>
+    <!-- Parent Panel -->
+    <div id="parent-panel" style="display:none">
+      <div class="modal-title">PARENT PANEL</div>
+
+      <!-- Edit Checkins -->
+      <div class="modal-section">
+        <div class="modal-section-title" onclick="toggleSection(this)">修改打卡</div>
+        <div class="modal-section-body">
+          <div class="modal-row">
+            <label>选择日期：</label>
+            <input class="mc-input" id="parent-date" type="date">
+          </div>
+          <div id="parent-tasks"></div>
+          <button class="mc-btn green full" onclick="parentSaveCheckin()">保存</button>
+          <div id="parent-checkin-msg"></div>
+        </div>
+      </div>
+
+      <!-- Game Time -->
+      <div class="modal-section">
+        <div class="modal-section-title" onclick="toggleSection(this)">扣减游戏时间</div>
+        <div class="modal-section-body">
+          <div class="modal-row">
+            <label>使用分钟数：</label>
+            <input class="mc-input" id="parent-game-min" type="number" min="1" max="60" placeholder="例如 30">
+          </div>
+          <button class="mc-btn gold full" onclick="parentDeductGame()">扣减</button>
+          <div id="parent-game-msg"></div>
+        </div>
+      </div>
+
+      <!-- Body Fat -->
+      <div class="modal-section">
+        <div class="modal-section-title" onclick="toggleSection(this)">记录体脂</div>
+        <div class="modal-section-body">
+          <div class="modal-row">
+            <label>体脂率 %：</label>
+            <input class="mc-input" id="parent-bf" type="number" step="0.1" min="5" max="50" placeholder="例如 25.3">
+          </div>
+          <button class="mc-btn gold full" onclick="parentSaveBodyFat()">保存</button>
+          <div id="parent-bf-msg"></div>
+        </div>
+      </div>
+
+      <!-- Adjust Points -->
+      <div class="modal-section">
+        <div class="modal-section-title" onclick="toggleSection(this)">调整积分</div>
+        <div class="modal-section-body">
+          <div class="modal-row">
+            <label>数值（负数为扣减）：</label>
+            <input class="mc-input" id="parent-adj-amt" type="number" placeholder="例如 10 或 -5">
+          </div>
+          <div class="modal-row">
+            <label>原因：</label>
+            <input class="mc-input" id="parent-adj-reason" type="text" placeholder="原因">
+          </div>
+          <button class="mc-btn gold full" onclick="parentAdjustPoints()">应用</button>
+          <div id="parent-adj-msg"></div>
+        </div>
+      </div>
+
+      <!-- Change PIN -->
+      <div class="modal-section">
+        <div class="modal-section-title" onclick="toggleSection(this)">修改密码</div>
+        <div class="modal-section-body">
+          <div class="modal-row">
+            <label>新4位数字密码：</label>
+            <input class="mc-input" id="parent-new-pin" type="password" inputmode="numeric" maxlength="4" placeholder="新密码">
+          </div>
+          <button class="mc-btn full" onclick="parentChangePin()">修改</button>
+          <div id="parent-pin-change-msg"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px">
+        <button class="mc-btn red full" onclick="closeParentModal()">退出家长模式</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/firebase@8.10.1/firebase-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@8.10.1/firebase-database.js"></script>
+
+<script>
+(function(){
+'use strict';
+
+// ==================== STATE ====================
+let db = null;
+let familyRef = null;
+let familyCode = '';
+let data = { settings:{}, checkins:{}, bodyFat:{}, gameTime:{}, pointsAdj:{} };
+let parentAuthed = false;
+let calWeekOffset = 0;
+
+const TASKS = [
+  { key:'aerobic',  icon:'\u2694', name:'25分钟有氧运动',  desc:'跳绳、健身环' },
+  { key:'anaerobic',icon:'\u2699', name:'15分钟无氧运动',  desc:'单杠、徒手力量' },
+  { key:'noSnacks', icon:'\u2716', name:'未吃零食/糖',     desc:'今天没有吃零食和糖' },
+  { key:'noDrinks', icon:'\u2716', name:'未喝含糖饮料',    desc:'今天只喝水' },
+];
+const WEEKDAYS = ['周日','周一','周二','周三','周四','周五','周六'];
+
+// ==================== SCREENS ====================
+function showScreen(id) {
+  document.querySelectorAll('.screen,.app-wrap').forEach(el => el.style.display = 'none');
+  document.getElementById(id).style.display = '';
+}
+
+// ==================== FIREBASE CONFIG ====================
+function getFirebaseConfig() {
+  const raw = localStorage.getItem('kf_firebase_config');
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch(e) { return null; }
+}
+
+function saveFirebaseConfig() {
+  let raw = document.getElementById('firebase-config-input').value.trim();
+  const msgEl = document.getElementById('setup-msg');
+  try {
+    // Convert JS object format to JSON (quote unquoted keys, remove trailing commas)
+    raw = raw.replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":');
+    raw = raw.replace(/,\s*([}\]])/g, '$1');
+    const cfg = JSON.parse(raw);
+    if (!cfg.databaseURL || !cfg.apiKey) throw new Error('Missing databaseURL or apiKey');
+    localStorage.setItem('kf_firebase_config', JSON.stringify(cfg));
+    msgEl.innerHTML = '<div class="msg ok">配置已保存！</div>';
+    setTimeout(boot, 500);
+  } catch(e) {
+    msgEl.innerHTML = '<div class="msg err">解析失败: ' + e.message + '</div>';
+  }
+}
+
+function initFirebase(cfg) {
+  if (firebase.apps.length === 0) firebase.initializeApp(cfg);
+  db = firebase.database();
+}
+
+// ==================== FAMILY CODE ====================
+function joinFamily() {
+  const code = document.getElementById('family-code-input').value.trim().toLowerCase();
+  const msgEl = document.getElementById('welcome-msg');
+  if (!code || !/^[a-z0-9]{3,20}$/.test(code)) {
+    msgEl.innerHTML = '<div class="msg err">仅限英文字母和数字，3-20位</div>';
+    return;
+  }
+  familyCode = code;
+  localStorage.setItem('kf_family_code', code);
+  familyRef = db.ref('families/' + code);
+
+  familyRef.child('settings/parentPin').once('value', snap => {
+    if (snap.exists()) {
+      startApp();
+    } else {
+      showScreen('password-screen');
+    }
+  });
+}
+
+function setParentPin() {
+  const pin = document.getElementById('pin-setup-input').value;
+  const confirm = document.getElementById('pin-confirm-input').value;
+  const msgEl = document.getElementById('pin-msg');
+  if (!/^\d{4}$/.test(pin)) { msgEl.innerHTML='<div class="msg err">请输入4位数字</div>'; return; }
+  if (pin !== confirm) { msgEl.innerHTML='<div class="msg err">两次密码不一致</div>'; return; }
+  hashPin(pin).then(h => {
+    familyRef.child('settings').set({ parentPin: h, createdAt: Date.now() }).then(() => startApp());
+  });
+}
+
+async function hashPin(pin) {
+  const enc = new TextEncoder();
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(pin + '_keepfit_salt'));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ==================== START APP ====================
+function startApp() {
+  showScreen('app-screen');
+  familyRef.on('value', snap => {
+    const d = snap.val() || {};
+    data.settings = d.settings || {};
+    data.checkins = d.checkins || {};
+    data.bodyFat = d.bodyFat || {};
+    data.gameTime = d.gameTime || {};
+    data.pointsAdj = d.pointsAdj || {};
+    localStorage.setItem('kf_data_cache', JSON.stringify(data));
+    render();
+  });
+  // Load cache first for instant display
+  const cache = localStorage.getItem('kf_data_cache');
+  if (cache) { try { Object.assign(data, JSON.parse(cache)); render(); } catch(e){} }
+}
+
+// ==================== DATE UTILS ====================
+function today() { return fmtDate(new Date()); }
+function fmtDate(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function parseDate(s) {
+  const [y,m,d] = s.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+function getWeekSunday(d) {
+  const r = new Date(d);
+  r.setDate(r.getDate() - r.getDay());
+  r.setHours(0,0,0,0);
+  return r;
+}
+function weekId(d) { return fmtDate(getWeekSunday(d)); }
+function todayWeekId() { return weekId(new Date()); }
+function isCheckinDay(d) { return d.getDay() !== 6; }
+function displayDate(d) {
+  return (d.getMonth()+1)+'月' + d.getDate() + '日 ' + WEEKDAYS[d.getDay()];
+}
+
+// ==================== POINTS CALC ====================
+function calcDayPoints(dateStr) {
+  const ci = data.checkins[dateStr];
+  if (!ci) return 0;
+  let pts = 0;
+  TASKS.forEach(t => { if (ci[t.key]) pts += 2.5; });
+  return pts;
+}
+
+function calcWeekCheckinPoints(wkSunday) {
+  let pts = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(wkSunday);
+    d.setDate(d.getDate() + i);
+    pts += calcDayPoints(fmtDate(d));
+  }
+  return pts;
+}
+
+function calcBodyFatBonus() {
+  const entries = Object.entries(data.bodyFat).sort((a,b) => a[0].localeCompare(b[0]));
+  let total = 0;
+  for (let i = 1; i < entries.length; i++) {
+    const drop = entries[i-1][1] - entries[i][1];
+    if (drop >= 1.0) total += 40;
+    else if (drop >= 0.5) total += 20;
+  }
+  return total;
+}
+
+function calcAdjPoints() {
+  let total = 0;
+  Object.values(data.pointsAdj).forEach(a => { total += (a.amount || 0); });
+  return total;
+}
+
+function calcTotalPoints() {
+  let pts = 0;
+  Object.keys(data.checkins).forEach(d => { pts += calcDayPoints(d); });
+  pts += calcBodyFatBonus();
+  pts += calcAdjPoints();
+  return pts;
+}
+
+function calcTotalGameUsed() {
+  let total = 0;
+  Object.values(data.gameTime).forEach(v => { total += (typeof v === 'number' ? v : 0); });
+  return total;
+}
+
+function getGameInfo() {
+  const totalPts = calcTotalPoints();
+  const totalUsed = calcTotalGameUsed();
+  const remaining = Math.max(0, totalPts - totalUsed);
+  const wk = todayWeekId();
+  const weekUsed = data.gameTime[wk] || 0;
+  const weekAvail = Math.min(remaining, 60 - weekUsed);
+  return {
+    totalPts, totalUsed, remaining,
+    weekUsed, weekAvail: Math.max(0, weekAvail),
+    saved: Math.max(0, remaining - 60)
+  };
+}
+
+// ==================== RENDER ====================
+function render() {
+  renderHeader();
+  renderCheckin();
+  renderStats();
+  renderGame();
+  renderCalendar();
+}
+
+function renderHeader() {
+  document.getElementById('header-points').textContent = calcTotalPoints() + ' 分';
+}
+
+function renderCheckin() {
+  const now = new Date();
+  const ds = today();
+  document.getElementById('checkin-date').textContent = (now.getMonth()+1) + '月' + now.getDate() + '日';
+  document.getElementById('checkin-weekday').textContent = WEEKDAYS[now.getDay()];
+
+  const restEl = document.getElementById('checkin-rest');
+  const tasksEl = document.getElementById('checkin-tasks');
+  const xpEl = document.getElementById('checkin-xp');
+
+  if (!isCheckinDay(now)) {
+    restEl.style.display = '';
+    tasksEl.style.display = 'none';
+    xpEl.style.display = 'none';
+    return;
+  }
+  restEl.style.display = 'none';
+  tasksEl.style.display = '';
+  xpEl.style.display = '';
+
+  const ci = data.checkins[ds] || {};
+  let html = '';
+  TASKS.forEach(t => {
+    const done = !!ci[t.key];
+    html += '<div class="task-card' + (done?' checked':'') + '" onclick="toggleTask(\'' + t.key + '\')">'
+      + '<div class="task-icon">' + t.icon + '</div>'
+      + '<div class="task-info"><div class="task-name">' + t.name + '</div>'
+      + '<div class="task-desc">' + t.desc + '</div>'
+      + (done ? '<div class="task-points">+2.5 分</div>' : '') + '</div>'
+      + '<div class="task-check">' + (done ? '\u2714' : '') + '</div></div>';
+  });
+  tasksEl.innerHTML = html;
+
+  const pts = calcDayPoints(ds);
+  const pct = (pts / 10) * 100;
+  xpEl.innerHTML = '<div class="xp-label"><span>今日经验值</span><span class="pixel" style="font-size:11px">'
+    + pts + ' / 10</span></div>'
+    + '<div class="xp-bar"><div class="xp-fill" style="width:' + pct + '%"></div></div>';
+}
+
+function renderStats() {
+  const ds = today();
+  const wk = todayWeekId();
+  const wkSun = getWeekSunday(new Date());
+  const dayPts = calcDayPoints(ds);
+  const weekPts = calcWeekCheckinPoints(wkSun);
+  const totalPts = calcTotalPoints();
+  const gi = getGameInfo();
+
+  document.getElementById('stat-today').textContent = dayPts;
+  document.getElementById('stat-week').textContent = weekPts;
+  document.getElementById('stat-total').textContent = totalPts;
+  document.getElementById('stat-game').textContent = gi.weekAvail;
+  document.getElementById('stat-week-label').textContent = weekPts + ' / 60';
+  document.getElementById('stat-week-bar').style.width = Math.min(100, (weekPts/60)*100) + '%';
+
+  // Body fat history
+  const bfEl = document.getElementById('bf-history');
+  const entries = Object.entries(data.bodyFat).sort((a,b) => b[0].localeCompare(a[0]));
+  if (entries.length === 0) {
+    bfEl.textContent = '暂无数据';
+  } else {
+    let html = '';
+    entries.forEach(([wk, val], i) => {
+      const d = parseDate(wk);
+      html += displayDate(d) + ' : ' + val.toFixed(1) + '%';
+      if (i < entries.length - 1) {
+        const diff = entries[i+1][1] - val;
+        if (diff > 0) html += ' <span style="color:var(--xp)">(-' + diff.toFixed(1) + '%)</span>';
+      }
+      html += '<br>';
+    });
+    bfEl.innerHTML = html;
+  }
+}
+
+function renderGame() {
+  const gi = getGameInfo();
+  document.getElementById('game-available').textContent = gi.weekAvail;
+  document.getElementById('game-used').textContent = gi.weekUsed + ' min';
+  document.getElementById('game-remain').textContent = Math.max(0, 60 - gi.weekUsed) + ' min';
+  document.getElementById('game-saved').textContent = gi.saved;
+  document.getElementById('game-bar-label').textContent = gi.weekUsed + ' / 60';
+  document.getElementById('game-bar').style.width = Math.min(100, (gi.weekUsed/60)*100) + '%';
+}
+
+function renderCalendar() {
+  const now = new Date();
+  const base = getWeekSunday(now);
+  base.setDate(base.getDate() + calWeekOffset * 7);
+  const endOfWeek = new Date(base);
+  endOfWeek.setDate(endOfWeek.getDate() + 6);
+
+  document.getElementById('cal-week-title').textContent =
+    displayDate(base) + ' - ' + displayDate(endOfWeek);
+
+  // Generate 7 day cells
+  const container = document.getElementById('cal-days');
+  // We need to replace the cal-days content but it's inside the grid.
+  // Actually, the cal-days div is inside the grid - let me rebuild the days
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(base);
+    d.setDate(d.getDate() + i);
+    const ds = fmtDate(d);
+    const isSat = d.getDay() === 6;
+    const isToday = ds === today();
+    const ci = data.checkins[ds] || {};
+
+    html += '<div class="cal-day' + (isSat?' rest':'') + (isToday?' today':'') + '">';
+    html += '<div class="cal-date">' + d.getDate() + '</div>';
+    if (!isSat) {
+      html += '<div class="cal-dots">';
+      let count = 0;
+      TASKS.forEach(t => {
+        const done = !!ci[t.key];
+        if (done) count++;
+        html += '<div class="cal-dot' + (done?' done':' miss') + '"></div>';
+      });
+      html += '</div>';
+      const pts = calcDayPoints(ds);
+      if (pts > 0) html += '<div class="cal-total">' + pts + '</div>';
+    } else {
+      html += '<div style="font-size:10px;color:var(--dim);margin-top:8px">休息</div>';
+    }
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+// ==================== EVENTS ====================
+function toggleTask(key) {
+  const ds = today();
+  const now = new Date();
+  if (!isCheckinDay(now)) return;
+  const ci = data.checkins[ds] || {};
+  ci[key] = !ci[key];
+  if (!ci[key]) delete ci[key];
+  const isEmpty = Object.keys(ci).every(k => !ci[k]);
+  familyRef.child('checkins/' + ds).set(isEmpty ? null : ci);
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'calendar') renderCalendar();
+}
+
+function calNavWeek(dir) {
+  calWeekOffset += dir;
+  if (calWeekOffset > 0) calWeekOffset = 0;
+  renderCalendar();
+}
+
+// ==================== PARENT MODE ====================
+function openParentModal() {
+  document.getElementById('parent-modal').style.display = '';
+  parentAuthed = false;
+  document.getElementById('parent-pin-entry').style.display = '';
+  document.getElementById('parent-panel').style.display = 'none';
+  document.getElementById('parent-pin-input').value = '';
+  document.getElementById('parent-pin-msg').innerHTML = '';
+}
+
+function closeParentModal() {
+  document.getElementById('parent-modal').style.display = 'none';
+  parentAuthed = false;
+}
+
+function verifyParentPin() {
+  const pin = document.getElementById('parent-pin-input').value;
+  const msgEl = document.getElementById('parent-pin-msg');
+  if (!/^\d{4}$/.test(pin)) { msgEl.innerHTML = '<div class="msg err">请输入4位数字</div>'; return; }
+  hashPin(pin).then(h => {
+    if (h === data.settings.parentPin) {
+      parentAuthed = true;
+      document.getElementById('parent-pin-entry').style.display = 'none';
+      document.getElementById('parent-panel').style.display = '';
+      initParentPanel();
+    } else {
+      msgEl.innerHTML = '<div class="msg err">密码错误</div>';
+    }
+  });
+}
+
+function toggleSection(el) {
+  el.classList.toggle('open');
+  const body = el.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+function initParentPanel() {
+  document.getElementById('parent-date').value = today();
+  loadParentDateTasks();
+  document.getElementById('parent-date').onchange = loadParentDateTasks;
+}
+
+function loadParentDateTasks() {
+  const ds = document.getElementById('parent-date').value;
+  const ci = data.checkins[ds] || {};
+  let html = '';
+  TASKS.forEach(t => {
+    const done = !!ci[t.key];
+    html += '<div class="parent-task-row' + (done?' checked':'') + '" onclick="parentToggleTask(this,\'' + t.key + '\')">'
+      + '<span>' + t.name + '</span><span>' + (done?'\u2714':'\u2716') + '</span></div>';
+  });
+  document.getElementById('parent-tasks').innerHTML = html;
+}
+
+function parentToggleTask(el, key) {
+  el.classList.toggle('checked');
+  const done = el.classList.contains('checked');
+  el.querySelector('span:last-child').textContent = done ? '\u2714' : '\u2716';
+}
+
+function parentSaveCheckin() {
+  if (!parentAuthed) return;
+  const ds = document.getElementById('parent-date').value;
+  const rows = document.querySelectorAll('#parent-tasks .parent-task-row');
+  const ci = {};
+  rows.forEach((row, i) => {
+    if (row.classList.contains('checked')) ci[TASKS[i].key] = true;
+  });
+  familyRef.child('checkins/' + ds).set(Object.keys(ci).length > 0 ? ci : null);
+  document.getElementById('parent-checkin-msg').innerHTML = '<div class="msg ok">已保存！</div>';
+  setTimeout(() => { document.getElementById('parent-checkin-msg').innerHTML = ''; }, 2000);
+}
+
+function parentDeductGame() {
+  if (!parentAuthed) return;
+  const min = parseInt(document.getElementById('parent-game-min').value);
+  const msgEl = document.getElementById('parent-game-msg');
+  if (!min || min <= 0) { msgEl.innerHTML = '<div class="msg err">请输入正数</div>'; return; }
+  const gi = getGameInfo();
+  if (min > gi.weekAvail) {
+    msgEl.innerHTML = '<div class="msg err">本周仅剩 ' + gi.weekAvail + ' 分钟可用</div>';
+    return;
+  }
+  const wk = todayWeekId();
+  const current = data.gameTime[wk] || 0;
+  familyRef.child('gameTime/' + wk).set(current + min);
+  document.getElementById('parent-game-min').value = '';
+  msgEl.innerHTML = '<div class="msg ok">已扣减 ' + min + ' 分钟</div>';
+  setTimeout(() => { msgEl.innerHTML = ''; }, 2000);
+}
+
+function parentSaveBodyFat() {
+  if (!parentAuthed) return;
+  const val = parseFloat(document.getElementById('parent-bf').value);
+  const msgEl = document.getElementById('parent-bf-msg');
+  if (!val || val < 5 || val > 50) { msgEl.innerHTML = '<div class="msg err">请输入有效的体脂率</div>'; return; }
+  const wk = todayWeekId();
+  familyRef.child('bodyFat/' + wk).set(val);
+  document.getElementById('parent-bf').value = '';
+
+  // Check bonus
+  const entries = Object.entries(data.bodyFat).sort((a,b) => a[0].localeCompare(b[0]));
+  let bonusMsg = '';
+  if (entries.length > 0) {
+    const lastEntry = entries[entries.length - 1];
+    if (lastEntry[0] !== wk) {
+      const drop = lastEntry[1] - val;
+      if (drop >= 1.0) bonusMsg = ' | 暴击 +40 分！';
+      else if (drop >= 0.5) bonusMsg = ' | 暴击 +20 分！';
+    }
+  }
+  msgEl.innerHTML = '<div class="msg ok">已保存: ' + val.toFixed(1) + '%' + bonusMsg + '</div>';
+  setTimeout(() => { msgEl.innerHTML = ''; }, 3000);
+}
+
+function parentAdjustPoints() {
+  if (!parentAuthed) return;
+  const amt = parseFloat(document.getElementById('parent-adj-amt').value);
+  const reason = document.getElementById('parent-adj-reason').value.trim();
+  const msgEl = document.getElementById('parent-adj-msg');
+  if (!amt || isNaN(amt)) { msgEl.innerHTML = '<div class="msg err">请输入有效数字</div>'; return; }
+  const id = 'adj_' + Date.now();
+  familyRef.child('pointsAdj/' + id).set({ amount: amt, reason: reason || '手动调整', date: today() });
+  document.getElementById('parent-adj-amt').value = '';
+  document.getElementById('parent-adj-reason').value = '';
+  msgEl.innerHTML = '<div class="msg ok">已调整: ' + (amt>0?'+':'') + amt + ' 分</div>';
+  setTimeout(() => { msgEl.innerHTML = ''; }, 2000);
+}
+
+function parentChangePin() {
+  if (!parentAuthed) return;
+  const pin = document.getElementById('parent-new-pin').value;
+  const msgEl = document.getElementById('parent-pin-change-msg');
+  if (!/^\d{4}$/.test(pin)) { msgEl.innerHTML = '<div class="msg err">请输入4位数字</div>'; return; }
+  hashPin(pin).then(h => {
+    familyRef.child('settings/parentPin').set(h);
+    document.getElementById('parent-new-pin').value = '';
+    msgEl.innerHTML = '<div class="msg ok">密码已修改！</div>';
+    setTimeout(() => { msgEl.innerHTML = ''; }, 2000);
+  });
+}
+
+// ==================== BOOT ====================
+function boot() {
+  const cfg = getFirebaseConfig();
+  if (!cfg) { showScreen('setup-screen'); return; }
+  initFirebase(cfg);
+  const code = localStorage.getItem('kf_family_code');
+  if (!code) { showScreen('welcome-screen'); return; }
+  familyCode = code;
+  familyRef = db.ref('families/' + code);
+  startApp();
+}
+
+// Expose functions to global scope for onclick handlers
+window.saveFirebaseConfig = saveFirebaseConfig;
+window.joinFamily = joinFamily;
+window.setParentPin = setParentPin;
+window.toggleTask = toggleTask;
+window.switchTab = switchTab;
+window.calNavWeek = calNavWeek;
+window.openParentModal = openParentModal;
+window.closeParentModal = closeParentModal;
+window.verifyParentPin = verifyParentPin;
+window.toggleSection = toggleSection;
+window.parentToggleTask = parentToggleTask;
+window.parentSaveCheckin = parentSaveCheckin;
+window.parentDeductGame = parentDeductGame;
+window.parentSaveBodyFat = parentSaveBodyFat;
+window.parentAdjustPoints = parentAdjustPoints;
+window.parentChangePin = parentChangePin;
+
+boot();
+})();
+</script>
+</body>
+</html>
